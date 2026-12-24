@@ -325,14 +325,18 @@
     for (let i = 0; i < (closed ? N : N - 1); i++) for (let k = 0; k < n; k++) { const t = k / n, [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]; o.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3))); }
     if (!closed) o.push(p[N - 1]); return o;
   }
-  const PANTS = '#8478A6', PANTS2 = '#6F6490', SCARF = '#E9857A', HAIR = '#6B4E3D';
+  const PANTS = '#F6F1E6', PANTS2 = '#DDD3C4', SCARF = '#E9857A', HAIR = '#7D5746';
   const step = (ph, L, lift) => { ph = ((ph % 1) + 1) % 1; return ph < 0.5 ? [lerp(L, -L, ph * 2), 0] : [lerp(-L, L, sm(ph * 2 - 1)), -lift * sin((ph * 2 - 1) * Math.PI)]; };
   function tube(ctx, a, b, c, col, w, sd) { const p = smooth([a, b, c], false, 8); crayonLine(ctx, p, { color: C.ink, lw: w + 7, seed: sd, alpha: 1 }); crayonLine(ctx, p, { color: col, lw: w, seed: sd + 1, alpha: 1 }); }
   // two-bone joint; `side` says which way the elbow/knee must point
   function joint(a, b, l, side) { const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, d = Math.min(m, 2 * l - 0.3), h = Math.sqrt(l * l - d * d / 4), ex = [a[0] + dx / m * d, a[1] + dy / m * d]; let n = [-dy / m, dx / m]; if (n[0] * side[0] + n[1] * side[1] < 0) n = [-n[0], -n[1]]; return [[(a[0] + ex[0]) / 2 + n[0] * h, (a[1] + ex[1]) / 2 + n[1] * h], ex]; }
+  function hairShape(ctx, p, lw) { trace(ctx, p); ctx.fillStyle = HAIR; ctx.fill(); const g = grain; grain = null; crayonFill(ctx, p, '#6C493A', { seed: 73, gap: 7, lw: 5, tint: 0.1, alpha: 0.35, angle: 1.35 }); grain = g; crayonLine(ctx, p, { lw, seed: 74, closed: true }); }
+  function hairBack(ctx, t, turn, lw, sway = 1) { // long hair falling behind the shoulders
+    const w = 2.5 * sin(t * 1.4) * sway, b = turn, j = jk; jk *= 0.35;
+    hairShape(ctx, smooth([[-52, -10], [-59 - 3 * b, 30], [-60 - 7 * b + w, 66], [-46 - 6 * b + w, 86], [-18 - 6 * b + w, 80], [18 - 14 * b + w, 80 - 6 * b], [46 - 26 * b + w, 86 - 18 * b], [60 - 24 * b + w, 66 - 16 * b], [59 - 14 * b, 30], [52, -10], [0, -40]], true, 6), lw); jk = j;
+  }
   function head(ctx, t, { face = 'calm', turn = 0, lit = 1, lw = 5.5, blinkOn = true } = {}) {
     const sd = { still: true }, jk0 = jk; jk *= 0.35;
-    if (turn < 0.5) for (const q of [-1, 1]) shape(ctx, blobPts(q * 49, 10, 8, 10, 71, 16, 0.01), C.skin, { seed: 71, lw: lw * 0.8, ...sd });
     shape(ctx, smooth([[0, -48], [34, -36], [51, -4], [45, 27], [22, 45], [0, 48], [-22, 45], [-45, 27], [-51, -4], [-34, -36]], true), C.skin, { seed: 70, lw, gap: 6, flw: 8, ...sd });
     const X = 13 * turn, sp = 20 - 3 * turn; // features slide together toward where he is going
     ctx.save(); ctx.globalAlpha *= 0.5 * lit; ctx.fillStyle = '#F49BA0'; ctx.beginPath(); ctx.ellipse(X - sp - 11 + 5 * turn, 22, 9, 6, 0, 0, TAU); ctx.ellipse(X + sp + 11 - 5 * turn, 22, 9 - 2 * turn, 6, 0, 0, TAU); ctx.fill(); ctx.restore();
@@ -341,16 +345,17 @@
       const x = X + q * sp;
       if (face === 'calm' || blink) crayonLine(ctx, curve([x - 7, 9], [x + 7, 9], 0.42, 8), { lw: lw * 0.75, seed: 80 });
       else if (face === 'bliss') crayonLine(ctx, curve([x - 7, 12], [x + 7, 12], -0.5, 8), { lw: lw * 0.75, seed: 80 });
-      else { ctx.fillStyle = '#4A3B33'; ctx.beginPath(); ctx.ellipse(x, 9, 4.6, 5.8, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 1.5, 6.8, 1.8, 0, TAU); ctx.fill(); }
+      else { ctx.fillStyle = '#4A3B33'; ctx.beginPath(); ctx.ellipse(x, 9, 4.6, 5.8, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 1.5, 6.8, 1.8, 0, TAU); ctx.fill(); crayonLine(ctx, [[x + q * 3.8, 6.5], [x + q * 7.2, 6.2]], { lw: lw * 0.42, seed: 81 }); }
       if (face === 'tired') crayonLine(ctx, [[x - 6, -5 - (q < 0 ? -2.5 : 2.5)], [x + 6, -5 + (q < 0 ? -2.5 : 2.5)]], { lw: lw * 0.6, seed: 84 });
     }
     if (face === 'tired') crayonLine(ctx, curve([X - 7, 27], [X + 7, 27], -0.35, 12), { lw: lw * 0.75, seed: 86 });
     else if (face === 'joy') shape(ctx, smooth([[X - 9, 20], [X, 21.5], [X + 9, 20], [X + 6, 28], [X, 31], [X - 6, 28]], true, 4), C.red, { seed: 87, lw: lw * 0.6, ...sd });
     else crayonLine(ctx, curve([X - 8, 22], [X + 8, 22], 0.38, 10), { lw: lw * 0.75, seed: 88 });
-    // soft bowl of hair, swept to one side
-    const b = turn; shape(ctx, smooth([[-52, 12 + 8 * b], [-54, -10], [-42, -36], [-18, -52], [8, -55], [34, -44], [50, -20], [51, -2], [40, -13], [22 + 8 * b, -21], [4 + 12 * b, -23], [-12 + 10 * b, -17], [-28 + 9 * b, -7], [-39 + 12 * b, 8 + 4 * b]], true), HAIR, { seed: 73, lw, tint: 0.75, gap: 5, flw: 8, ...sd });
-    crayonLine(ctx, curve([-26, -36], [8, -45], -0.18), { color: '#A98468', lw: lw * 0.8, seed: 75, alpha: 0.7 });
-    if (turn > 0.5) shape(ctx, blobPts(-25, 13, 8, 10, 71, 16, 0.01), C.skin, { seed: 71, lw: lw * 0.8, ...sd });
+    // soft fringe and side locks frame the face (they cover the ears)
+    const b = turn, m = (p) => smooth(p, true, 6);
+    hairShape(ctx, m([[-48 - 2 * b, 52], [-57, 14], [-53, -22], [-34, -49], [0, -59], [34, -49], [53, -22], [56 - 2 * b, 12 - 4 * b], [48 + 2 * b, 50 - 26 * b], [41 + 6 * b, 34 - 18 * b], [42 + 5 * b, 6], [31 + 9 * b, -8], [14 + 11 * b, -11], [2 + 11 * b, -17], [-10 + 11 * b, -10], [-28 + 10 * b, -7], [-41 + 11 * b, 8], [-39 + 9 * b, 36]]), lw);
+    for (const [p, q, k] of [[[4 + 8 * b, -50], [-32 + 9 * b, -14], 0.16], [[6 + 8 * b, -50], [34 + 5 * b, -16], -0.16], [[-46, -14], [-46 + 2 * b, 36], 0.06]]) crayonLine(ctx, curve(p, q, k, 12), { color: '#A87C64', lw: lw * 0.55, seed: 75, alpha: 0.75 });
+    ctx.save(); ctx.translate(-36 + 6 * b, -27); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; shape(ctx, blobPts(cos(a) * 7, sin(a) * 7, 5.6, 5.6, 1, 12, 0.01), '#F7B9C0', { seed: 1, lw: lw * 0.45, ...sd }); } shape(ctx, blobPts(0, 0, 4.4, 4.4, 1, 12, 0.01), C.yellow, { seed: 2, lw: lw * 0.4, ...sd }); ctx.restore();
     jk = jk0;
   }
   // o.turn, o.walk (phase or null), o.stride, o.carry, o.handL/handR (front view targets), o.sit
@@ -360,18 +365,22 @@
     const W0 = walk !== null, br = sin(t * 1.8) * 0.8, bob = W0 ? 1.8 * Math.abs(sin(walk * TAU)) : 0, hy = (sit ? -20 : -46) - bob;
     const at = (u, v) => [sin(lean) * u + cos(lean) * v, hy - cos(lean) * u + sin(lean) * v];
     const neck = at(56 + br, 0), F = [1, 0];
-    const leg = (hx, f, col, sd) => { const h = at(6, hx), tgt = [f[0], f[1] - 8], [k, e] = joint(h, tgt, turn ? 19.5 : 17, turn ? F : [Math.sign(hx), 0]); tube(ctx, h, k, e, col, 15, sd); shape(ctx, blobPts(e[0] + (turn ? 6 : Math.sign(hx) * 3), e[1] + 4, turn ? 15 : 13, 8.5, 5, 18, 0.01), '#9A6B52', { seed: 5, lw: 4.5, still: true }); };
+    const leg = (hx, f, col, sd) => { const h = at(6, hx), tgt = [f[0], f[1] - 8], [k, e] = joint(h, tgt, turn ? 19.5 : 17, turn ? F : [Math.sign(hx), 0]); tube(ctx, h, k, e, col, 15, sd); shape(ctx, blobPts(e[0] + (turn ? 6 : Math.sign(hx) * 3), e[1] + 4, turn ? 15 : 13, 8.5, 5, 18, 0.01), '#D98078', { seed: 5, lw: 4.5, still: true }); };
     const hand = (e) => shape(ctx, blobPts(e[0], e[1], 8.5, 8.5, 6, 14, 0.01), C.skin, { seed: 6, lw: 4.5, still: true });
     const arm = (sh, tgt, side, col, sd) => { const [k, e] = joint(sh, tgt, 24, side); tube(ctx, sh, k, e, col, 12.5, sd); hand(e); return e; };
     // walking arm: hangs from the shoulder, swings opposite its leg; the elbow always folds FORWARD (hand in front of elbow)
     const swing = (sh, a, col, sd) => { const k = [sh[0] + 22 * sin(a), sh[1] + 22 * cos(a)], f = a + 0.45 + 0.2 * Math.max(0, a), e = [k[0] + 21 * sin(f), k[1] + 21 * cos(f)]; tube(ctx, sh, k, e, col, 12.5, sd); hand(e); };
     const tails = () => { for (let q = 0; q < 2; q++) { const p = []; for (let i = 0; i <= 7; i++) { const u = i / 7; p.push([neck[0] - 10 - wind * u * (44 - q * 10), neck[1] + 6 + q * 8 + u * (1 - wind) * 34 + u * 5 * sin(t * 2.4 - i * 0.6 + q)]); } crayonLine(ctx, p, { color: C.ink, lw: 17, seed: 61, alpha: 1 }); crayonLine(ctx, p, { color: q ? '#D9756B' : SCARF, lw: 10.5, seed: 63, alpha: 1 }); } };
-    const body = () => { const P = [[0, 60], [17, 55], [25, 34], [29, 10], [24, -3], [0, -6], [-24, -3], [-29, 10], [-25, 34], [-17, 55]].map(([v, u]) => at(u + (u > 40 ? br : 0), v * (1 - 0.12 * turn))); shape(ctx, smooth(P, true), shirt, { seed: 30, lw: 5.5, gap: 6, flw: 8, still: true }); };
+    const body = () => { const P = [[0, 60], [16, 55], [22, 36], [29, 12], [37, -10], [18, -14], [0, -15], [-18, -14], [-37, -10], [-29, 12], [-22, 36], [-16, 55]].map(([v, u]) => at(u + (u > 40 ? br : 0), v * (1 - 0.12 * turn))); shape(ctx, smooth(P, true), shirt, { seed: 30, lw: 5.5, gap: 6, flw: 8, still: true }); };
     const DARK = '#6C93C2';
+    const hx = neck[0] + sin(lean) * 30 + turn * 3, hyy = neck[1] - 41;
+    const jj = jk; jk *= 0.45; ctx.save(); ctx.translate(hx, hyy); ctx.rotate(lean * 0.35 + tilt); hairBack(ctx, t, turn, 5.5); ctx.restore();
     if (sit) {
       body();
-      for (const q of [-1, 1]) { const p = smooth([at(2, q * 12), [q * 46, -17], [q * 34, -5], [-q * 12, -5]], false, 7); crayonLine(ctx, p, { color: C.ink, lw: 25, seed: 50 + q, alpha: 1 }); crayonLine(ctx, p, { color: PANTS, lw: 18, seed: 52 + q, alpha: 1 }); }
-      for (const q of [-1, 1]) arm(at(46, q * 19), [q * 37, -23], [q, 0], shirt, 40 + q);
+      for (const q of [-1, 1]) shape(ctx, blobPts(q * 15, 1, 14, 8, 5, 18, 0.01), '#D98078', { seed: 5, lw: 5, still: true }); // shoe tips under the skirt
+      shape(ctx, smooth([[-20, -34], [0, -37], [20, -34], [44, -22], [57, -8], [46, 0], [22, -5], [0, -2], [-22, -5], [-46, 0], [-57, -8], [-44, -22]], true), shirt, { seed: 31, lw: 5.5, gap: 6, flw: 8, still: true });
+      crayonLine(ctx, curve([-24, -20], [-34, -8], 0.1, 6), { lw: 3.5, seed: 32, color: '#5E86B5' }); crayonLine(ctx, curve([24, -20], [34, -8], -0.1, 6), { lw: 3.5, seed: 33, color: '#5E86B5' });
+      for (const q of [-1, 1]) arm(at(46, q * 19), [q * 34, -25], [q, 0], shirt, 40 + q);
     } else if (turn) {
       const fN = W0 ? step(walk, stride, 9) : [7, 0], fF = W0 ? step(walk + 0.5, stride, 9) : [-8, 0], sw = W0 ? 0.5 * cos(walk * TAU) : 0.1;
       if (carry) arm(at(45, 8), at(43, 27), [0, 1], DARK, 40); else swing(at(47, 7), sw, DARK, 40); // far arm goes with the near leg
@@ -384,7 +393,7 @@
       if (turn) { const sw = W0 ? -0.5 * cos(walk * TAU) : 0; if (carry) hR = arm(at(44, -7), at(38, 19), [0, 1], shirt, 44); else swing(at(46, -5), sw, shirt, 44); }
       else { const L = o.handL || [-33, -42], R = o.handR || [33, -42]; arm(at(47, -19), L, [-1, 0.2], shirt, 42); hR = arm(at(47, 19), R, [1, 0.2], shirt, 44); }
     }
-    ctx.restore();
+    jk = jj; ctx.restore();
     return [x + hR[0] * s, y - hop + hR[1] * s];
   }
   function balloon(ctx, x, y, s, tilt, col, w, tail, seed, t) { // tail = where the string ends
@@ -515,7 +524,8 @@
     });
     depth(ctx, c, 1, () => {
       const by = -br * 5;
-      const bd = []; for (let i = 0; i <= 50; i++) { const a = Math.PI + (i / 50) * Math.PI; bd.push([960 + 500 * Math.sign(cos(a)) * Math.pow(Math.abs(cos(a)), 0.62), H + 60 + (H + 60 - 578 - by) * -Math.pow(Math.abs(sin(a)), 0.5)]); }
+      const bd = []; for (let i = 0; i <= 50; i++) { const a = Math.PI + (i / 50) * Math.PI; bd.push([960 + 440 * Math.sign(cos(a)) * Math.pow(Math.abs(cos(a)), 0.62), H + 60 + (H + 60 - 578 - by) * -Math.pow(Math.abs(sin(a)), 0.5)]); }
+      ctx.save(); ctx.translate(960, 350 + by * 1.2); ctx.rotate(0.012 * sin(u * 1.2)); ctx.scale(4.5, 4.5); jk = 0.4; hairBack(ctx, t, 0, 1.7, 0.6); jk = 1; ctx.restore();
       shape(ctx, bd, C.shirt, { seed: 420, lw: 8, gap: 9, flw: 12 });
       ctx.save(); ctx.translate(960, 350 + by * 1.2); ctx.rotate(0.012 * sin(u * 1.2)); ctx.scale(4.5, 4.5); jk = 0.25; head(ctx, t, { face: 'calm', lw: 1.7, lit: 0.6 + 0.4 * lit, blinkOn: false }); jk = 1; ctx.restore();
       shape(ctx, smooth([[770, 548], [960, 578], [1150, 548], [1172, 596], [960, 652], [748, 596]].map(([a, b]) => [a, b + by]), true), SCARF, { seed: 66, lw: 8, gap: 8, flw: 11, still: true });
