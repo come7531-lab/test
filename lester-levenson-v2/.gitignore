@@ -1,0 +1,3 @@
+out/*
+!out/*.mp4
+out/video.mp4
