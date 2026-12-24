@@ -359,6 +359,13 @@
     jk = jk0;
   }
   // o.turn, o.walk (phase or null), o.stride, o.carry, o.handL/handR (front view targets), o.sit
+  // raise an arm the way a person does: the hand travels in an arc around the shoulder, out to the side and up,
+  // almost straight half-way (so the elbow can never fold through the body)
+  function armArc(sh, a, b, u) {
+    const pol = (p) => [Math.atan2(Math.abs(p[0] - sh[0]), p[1] - sh[1]), Math.hypot(p[0] - sh[0], p[1] - sh[1])], [a0, r0] = pol(a), [a1, r1] = pol(b), q = Math.sign(sh[0]);
+    const an = lerp(a0, a1, u), r = lerp(lerp(r0, r1, u), 47.6, Math.pow(sin(u * Math.PI), 0.5));
+    return [sh[0] + q * r * sin(an), sh[1] + r * cos(an)];
+  }
   function hero(ctx, x, y, s, t, o = {}) {
     const { turn = 0, walk = null, stride = 17, lean = 0, tilt = 0, face = 'calm', wind = 0.6, shirt = C.shirt, carry = false, sit = false, hop = 0 } = o;
     ctx.save(); ctx.translate(x, y - hop); ctx.scale(s, s);
@@ -496,8 +503,8 @@
       for (let i = 0; i < 13; i++) grass(ctx, 30 + i * 155 + H1(i, 4) * 60, 905 + H1(i, 5) * 110, 1.1, t, 1.5);
       for (let i = 0; i < 7; i++) flower(ctx, 130 + i * 285, 915 + (i % 3) * 38, 1, pr(t, ev.letGo[0] + i * 0.12, 0.5), t, [C.pink, C.coral, C.yellow][i % 3], 360 + i);
       // a light little jump once everything is gone
-      const up = sm(pr(t, ev.letGo[2] - 0.1, 0.7)), gone = rel.filter((r) => r > 0).length;
-      const hand = hero(ctx, HX, HY, 1.95, t, { tilt: 0.03 * sin(t * 1.3), handR: [lerp(43, 58, up), lerp(-128, -118, up)], handL: [lerp(-33, -58, up), lerp(-42, -118, up)], face: gone > 2 ? 'joy' : gone ? 'smile' : 'calm', wind: 0.6 });
+      const up = sm(pr(t, ev.letGo[2] - 0.05, 0.95)), gone = rel.filter((r) => r > 0).length;
+      const hand = hero(ctx, HX, HY, 1.95, t, { tilt: 0.03 * sin(t * 1.3), handR: [lerp(43, 58, up), lerp(-128, -118, up)], handL: armArc([-19, -93], [-33, -42], [-58, -118], up), face: gone > 2 ? 'joy' : gone ? 'smile' : 'calm', wind: 0.6 });
       [1, 0, 2].forEach((i) => {
         const r = rel[i], gust = r * r;
         const x = hand[0] + (i - 1) * 172 + 8 * sin(t * 1.1 + i * 2) + r * 70 + gust * 20 * (i - 0.4), y = hand[1] - 250 - (i === 1 ? 60 : 0) - r * 90 - gust * 60 + 5 * sin(t * 1.3 + i);
